@@ -113,6 +113,7 @@ package("systoolchain")
             else
                 package:set("urls", "https://github.com/ObfuscationProject/SysToolchain.git")
                 package:add("versions", "0.1.0", "v0.1.0")
+                package:add("versions", "0.1.1", "v0.1.1")
             end
         end)
     else
@@ -122,6 +123,7 @@ package("systoolchain")
         else
             set_urls("https://github.com/ObfuscationProject/SysToolchain.git")
             add_versions("0.1.0", "v0.1.0")
+            add_versions("0.1.1", "v0.1.1")
         end
     end
 
@@ -310,9 +312,13 @@ package("systoolchain")
             metadata[key] = value
         end
         local expected_host = os.host() == "macosx" and "macos" or os.host()
+        local version = package:version_str()
+        -- 0.1.1 builds QEMU with OpenGL: libepoxy and virglrenderer (Venus)
+        -- are bundled next to it.
+        local graphics = version ~= "0.1.0"
         local expected_metadata = {
             format = "1",
-            systoolchain = "0.1.0",
+            systoolchain = version,
             target_arch = target_arches[triple],
             target = triple,
             host = expected_host,
@@ -326,6 +332,10 @@ package("systoolchain")
             languages = "c,c++",
             multilib = "false"
         }
+        if graphics then
+            expected_metadata.epoxy = "1.5.10"
+            expected_metadata.virglrenderer = "1.3.0"
+        end
         for key, expected in pairs(expected_metadata) do
             assert(metadata[key] == expected,
                 "package(%s): manifest %s mismatch (expected %s, got %s)",
@@ -336,7 +346,12 @@ package("systoolchain")
         local project_license = path.join(license_root, "SysToolchain-LICENSE")
         assert(os.isfile(project_license) and os.filesize(project_license) > 0,
             "package(%s): SysToolchain license is missing or empty", package:name())
-        for _, component in ipairs({"gcc", "binutils", "gmp", "mpfr", "mpc", "isl", "dtc", "qemu"}) do
+        local licensed = {"gcc", "binutils", "gmp", "mpfr", "mpc", "isl", "dtc", "qemu"}
+        if graphics then
+            table.insert(licensed, "epoxy")
+            table.insert(licensed, "virglrenderer")
+        end
+        for _, component in ipairs(licensed) do
             local files = os.files(path.join(license_root, component, "*"))
             assert(#files > 0, "package(%s): license files are missing for %s", package:name(), component)
             for _, licensefile in ipairs(files) do

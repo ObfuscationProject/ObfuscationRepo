@@ -4,14 +4,18 @@ The xmake package repository for Obfuscation Project components.
 
 ## SysToolchain
 
-`systoolchain 0.1.0` supplies one relocatable GCC 14.2.0/Binutils 2.42
+`systoolchain 0.1.1` supplies one relocatable GCC 14.2.0/Binutils 2.42
 freestanding toolchain plus its matching QEMU 10.2.0 system emulator (with
-pinned DTC 1.6.1) per target architecture. Register this repository and attach
+pinned DTC 1.6.1) per target architecture. Its QEMU also carries OpenGL
+displays and the virtio-gpu GL devices, with libepoxy 1.5.10 and
+virglrenderer 1.3.0 (Venus) bundled; the host libraries they load are listed
+in the SysToolchain README. `0.1.0`, the same toolchain without QEMU graphics,
+stays available. Register this repository and attach
 the package to xmake's generic cross toolchain:
 
 ```lua
 add_repositories("obfuscation https://github.com/ObfuscationProject/ObfuscationRepo.git")
-add_requires("systoolchain 0.1.0", {system = false})
+add_requires("systoolchain 0.1.1", {system = false})
 
 target("kernel")
     set_kind("binary")
@@ -41,13 +45,15 @@ Consumers therefore do not need a separate `toolchain-check` task.
 Set `build_from_source=true` to invoke SysToolchain's Lua/xmake builder instead:
 
 ```lua
-add_requires("systoolchain 0.1.0", {
+add_requires("systoolchain 0.1.1", {
     system = false,
     configs = {build_from_source = true}
 })
 ```
 
-Source builds support Linux and macOS. `SYSTOOLCHAIN_JOBS`,
+Source builds support Linux and macOS and need the host development packages
+listed in the SysToolchain README (for 0.1.1 including `python3-yaml`,
+`libegl-dev`, `libgbm-dev`, `libdrm-dev`, `libx11-dev` and `libgtk-3-dev`). `SYSTOOLCHAIN_JOBS`,
 `SYSTOOLCHAIN_SOURCE_CACHE`, and `SYSTOOLCHAIN_BUILD_CACHE` control the nested
 build. For local package development, `SYSTOOLCHAIN_SOURCE_ARCHIVE` can point
 at a SysToolchain source archive and `SYSTOOLCHAIN_BINARY_MIRROR` can point at
